@@ -1,120 +1,73 @@
-# ABID KARYA SAYUR – Point of Sales (POS) & Manajemen Stok
+# POS & Manajemen Stok
 
-Aplikasi kasir, stok, dan laporan berbasis web berbahasa Indonesia. Aplikasi dijalankan di satu PC server, lalu dapat dibuka lewat browser dari PC, tablet, atau HP di jaringan lokal (Wi-Fi/LAN). Tidak perlu memasang aplikasi di perangkat kasir.
+Aplikasi kasir dan inventori berbahasa Indonesia untuk toko, dijalankan pada satu komputer server dan diakses melalui Chrome di komputer lain dalam jaringan lokal. Backend menggunakan Node.js, Express dan database MySQL; antarmuka menggunakan Bootstrap 5.3 dan JavaScript tanpa framework.
 
-## Keunggulan
+## Fitur dan keunggulan
 
-- **Satu aplikasi untuk semuanya:** kasir, stok, pembelian, retur, piutang, laporan, dan manajemen user.
-- **Ringan dan tanpa instalasi di klien:** cukup browser; bisa ditambahkan ke layar utama HP seperti aplikasi.
-- **Tampilan modern:** gaya dashboard admin bernuansa hijau dan kuning dengan tema gradient/glass, mode terang dan gelap (kontras teks tabel disesuaikan), serta responsif untuk HP (semua tabel berubah menjadi kartu).
-- **Cetak barcode dan nota ringkas:** label barcode 40x20 mm untuk printer thermal, dan nota compact yang tetap lengkap.
-- **Kasir tidak terhambat stok:** barang dengan stok kosong tetap bisa dijual; stok tercatat minus sehingga selisih mudah ditelusuri.
-- **Kontrol kasir yang jelas:** setiap kasir melaporkan uang real, selisih plus/minus dihitung otomatis dan dicatat.
-- **Akses berdasarkan peran:** admin/bos, kasir, dan gudang hanya melihat menu sesuai tugasnya.
-- **Laporan lengkap:** grafik, diagram, filter, tabel, dan ekspor CSV/PDF.
-- **Kompatibel dengan database lama:** memakai tabel MySQL yang sudah ada (termasuk MySQL versi lama).
+- **Dashboard:** statistik, grafik penjualan, barang terlaris dan ringkasan stok untuk admin/bos. Karyawan memiliki dashboard kehadiran dan kinerja sendiri.
+- **Kasir:** pencarian atau scan beruntun, keranjang, diskon, pembayaran tunai/QRIS/transfer/EDC, transaksi tertunda, pembatalan, cetak dan cetak ulang nota. Stok kosong tetap dapat dijual dan tercatat minus.
+- **Stok:** tambah, ubah dan hapus barang, impor/ekspor Excel, pencarian umum, filter dan pengurutan kolom, serta cetak barcode. Stok minus ditandai.
+- **Timbangan:** scan EAN-13 dengan PLU dan berat untuk format RenkMhe TM-F yang dijelaskan di bawah.
+- **Pembelian dan retur:** penerimaan barang, harga beli/jual, pembayaran tunai dan transfer, penanda konsinyasi, retur ke supplier dan retur penjualan.
+- **Operasional:** stok opname, data kelompok/supplier/anggota, piutang, kas awal, setoran kasir dan selisih uang.
+- **Laporan:** grafik dan tabel penjualan, metode pembayaran, barang, pembelian, retur, kas dan stok; ekspor CSV atau PDF pada halaman yang menyediakan tombolnya.
+- **SDM:** satu akun untuk pekerjaan dan absensi, jadwal shift, selfie, status kehadiran, grafik kinerja, penggajian dan slip PDF.
+- **Tampilan:** dashboard responsif dengan tema terang/gelap; layar kasir desktop dirancang untuk penggunaan cepat dengan keyboard dan scanner. Pada layar kecil halaman dapat bergulir.
 
-## Daftar fitur
+## Hak akses dan akun
 
-### Dashboard (admin/bos)
-Halaman awal berisi statistik penjualan, jumlah transaksi, ringkasan stok, grafik tren penjualan, barang terlaris, dan transaksi terakhir.
+| Peran | Menu utama |
+| --- | --- |
+| Admin / Bos | Dashboard, kasir, stok, pembelian, laporan lengkap, data master, pengaturan, user, shift dan penggajian. |
+| Kasir | Kasir, piutang, retur jual, laporan dan setoran miliknya. |
+| Admin Gudang | Stok, pembelian, retur beli, opname dan supplier. |
+| Karyawan | Dashboard, absen, shift, slip gaji, kinerja dan kehadiran sendiri. |
 
-### Stok Barang
-- Daftar barang dengan pencarian dan pagination.
-- **Filter dan urutan per kolom:** nama A–Z/Z–A, stok 1–10/10–1, harga beli, harga jual, kelompok, dan lainnya.
-- Tambah, ubah, hapus barang; impor/ekspor Excel (template tersedia).
-- Stok minus ditampilkan jelas (warna merah).
-- Di HP, semua tabel tampil sebagai kartu tanpa geser kiri-kanan.
-- **Print Barcode:** tombol **Barcode** di setiap baris stok membuka pratinjau label (kode barcode, nomor, nama barang, harga) dan jumlah label yang dicetak. Ukuran label 40x20 mm. Di dialog cetak browser pilih printer thermal, atur ukuran kertas 40x20 mm, margin **None**, dan skala 100%. Barcode memakai kolom Barcode barang (EAN-13 bila 13 digit valid, selain itu CODE128), atau kode barang bila kosong. Library barcode dimuat dari internet (CDN).
+Di **Manajemen User**, aktifkan **Ikut absensi & penggajian** agar admin, bos, kasir atau gudang memakai akun yang sama untuk menu karyawan dan masuk daftar gaji. Role Karyawan cocok untuk pegawai yang hanya membutuhkan menu karyawan. Untuk gudang yang juga bertugas di kasir, aktifkan **Boleh juga menjadi kasir**; opsi ini juga memberikan akses piutang, retur jual dan setoran kasir.
 
-### Kasir (penjualan)
-- Cari barang berdasarkan nama, kode, atau barcode, lalu tambahkan ke keranjang.
-- Diskon dan pembayaran **Tunai**, **QRIS**, **Transfer**, atau **EDC**. Pembayaran non-tunai tidak menampilkan kolom uang diterima. Layar kasir dirancang tanpa mouse (scanner + keyboard, lihat Cara transaksi).
-- Transaksi **tertunda (pending)** dapat disimpan dan dilanjutkan nanti.
-- Struk otomatis dicetak (dapat dimatikan di Pengaturan). Nota berformat compact (80 mm): identitas usaha, faktur, tanggal, kasir, item satu baris, jumlah item, total, rincian pembayaran.
-- Stok kosong tetap bisa di-checkout; stok menjadi minus.
-- Pembatalan transaksi.
-
-### Cetak ulang nota
-- Di **Laporan Penjualan → tab Transaksi**, tombol **Nota** mencetak ulang struk transaksi mana pun (diberi tanda "CETAK ULANG").
-- Di **Retur Jual**, riwayat retur menyediakan tombol **Nota** untuk mencetak ulang nota retur.
-
-### Retur Jual
-Pilih faktur asal, isi jumlah retur per barang (tidak boleh melebihi sisa), tentukan refund tunai. Stok bertambah kembali dan kas kasir terkoreksi. **Nota retur** langsung tercetak setelah disimpan.
-
-### Pembelian dan Retur Beli
-Catat pembelian dari supplier (stok dan harga beli ikut diperbarui), serta retur ke supplier. Pada form pembelian yang sama, **harga beli dan harga jual** dapat diisi/diubah per barang (margin ditampilkan, merah bila negatif); keduanya otomatis tersimpan ke data barang saat pembelian disimpan. Pembayaran dapat dibagi antara **tunai melalui kasir** dan **transfer**; selisih terhadap total menjadi saldo utang supplier. Barang titipan dapat ditandai **konsinyasi** per baris.
-Kolom pembayaran tunai/transfer dan penanda konsinyasi dibuat otomatis saat server dimulai. Pembelian lama dengan nilai `Bayar` akan dianggap sebagai pembayaran tunai; pembelian lama tidak otomatis dianggap konsinyasi.
-
-### Stok Opname
-Sesuaikan stok sistem dengan hasil hitung fisik; selisih dicatat di kartu stok.
-
-### Piutang
-Daftar piutang pelanggan/anggota dan pencatatan pembayaran cicilan.
-
-### Laporan Penjualan (kasir dan admin)
-- Filter tanggal, kasir (admin), dan tombol cepat Hari ini / 7 hari / Bulan ini.
-- Kartu ringkasan: penjualan, rata-rata transaksi, diskon, transaksi batal, uang sistem, uang real, selisih.
-- Rincian nilai penjualan menurut metode pembayaran: **Tunai, QRIS, EDC, dan Transfer**.
-- Tab **Ringkasan** (grafik per hari, per kasir, per jam, barang terlaris), **Transaksi** (cari, batalkan, cetak ulang nota, ekspor CSV), **Barang Terjual**, dan **Setoran & Selisih**.
-- Kasir hanya melihat data miliknya sendiri.
-
-### Setoran & Selisih Kasir
-- Kasir mengisi **uang real** yang didapat untuk hari ini atau kemarin; sistem menghitung selisih (plus/minus) dan akumulasinya.
-- Admin melihat semua kasir, dapat mengoreksi atau menghapus catatan. Laporan yang sudah dikoreksi admin tidak dapat diubah kasir.
-
-### Kas Awal (Uang Laci)
-- Setiap hari, saat membuka menu Kasir, kasir wajib mengisi **kas awal** (uang modal di laci). Penjualan ditolak sebelum kas awal diisi.
-- Kas awal masuk ke **Uang Sistem** dan tampil di kolom **Kas Awal** pada Setoran & Selisih. Ubah dengan tombol di strip atas kasir atau **F9**.
-- Setelah ada transaksi hari itu, kas awal hanya dapat diubah admin.
-
-### Admin Gudang Merangkap Kasir
-Di Manajemen User, role **Admin Gudang** punya opsi **"Boleh juga menjadi kasir"**. Bila aktif, menu Kasir muncul dan kas awal serta setoran berlaku sama seperti kasir.
-
-Saat server pertama kali dijalankan, tabel `pos_kasawal` dan kolom `CanCashier` pada `pos_auth` dibuat otomatis.
-
-### Laporan Lengkap (admin/bos)
-Satu halaman berisi filter tanggal/kasir/kelompok, tab Ringkasan, Penjualan, Barang, Pembelian, Retur, Kas, dan Stok, lengkap dengan grafik, pencarian tabel, dan ekspor CSV. Laporan menampilkan rincian pembayaran penjualan **Tunai, QRIS, EDC, Transfer**, serta ringkasan pembelian **saldo, dibayar tunai/kasir, dibayar transfer, dan barang konsinyasi**.
-
-### Manajemen User (admin/bos)
-Tambah, ubah, ganti password, dan **hapus** user. Pencarian dan filter berdasarkan role. Sistem mencegah penghapusan akun sendiri dan admin terakhir.
-
-### Data Master dan Pengaturan
-Kelompok barang, supplier, anggota/pelanggan; profil usaha, header/footer struk, dan opsi cetak. Di **Pengaturan** admin juga dapat mengunggah **logo toko** (PNG/JPG) yang otomatis diubah hitam-putih dan dicetak di atas nama toko pada nota. Logo disimpan di file `logo.dat` di folder aplikasi. Teks nota dicetak tebal agar jelas di printer thermal.
-
-### Absensi Selfie, Shift, dan Penggajian
-- **Satu akun untuk semua**: kasir, admin gudang, admin, atau bos yang juga karyawan cukup punya satu akun. Di Manajemen User aktifkan opsi **Ikut absensi & penggajian**; menu Absen, Shift, Slip Gaji, Kinerja, dan Kehadiran muncul di akun itu, dan user masuk daftar gaji. Role **Karyawan** dipakai untuk pegawai yang hanya absen.
-- **Karyawan** (role `karyawan`) hanya melihat menu: Dashboard (grafik kehadiran), Absen, Shift Kerja, Slip Gaji (cetak/unduh PDF), Kinerja, dan Status Kehadiran.
-- **Absen Masuk/Pulang** wajib foto selfie dari kamera. Waktu dicatat otomatis oleh server. Kamera langsung hanya jalan di `localhost`/HTTPS; di HTTP lewat LAN, tombol absen membuka kamera ponsel.
-- **Foto harus menampilkan wajah**: sebelum dikirim, foto diperiksa deteksi wajah di browser. Tanpa wajah, absen ditolak. Detektor bawaan browser atau MediaPipe (dimuat dari internet). Bila detektor tidak bisa dimuat (offline), absen tetap diterima dengan peringatan "tidak diverifikasi".
-- **Jam kerja 11 jam; shift malam 10 jam** (shift yang namanya mengandung "Malam"). Jam pulang dihitung otomatis dari jam masuk, dan server menolak jadwal dengan durasi lain. Preset: Pagi 07-18, Siang 12-23, Malam 20-06.
-- **Foto otomatis dihapus** setelah 2 hari (ubah dengan variabel lingkungan `ABSEN_FOTO_HARI`). Jam masuk/pulang tetap tersimpan. Pembersihan berjalan saat server start dan setiap 1 jam.
-- **Admin/bos**: menu *Pengaturan Shift* (bagikan jadwal ke banyak karyawan sekaligus per rentang tanggal/hari) dan *Penggajian & Absensi* (input gaji pokok, tunjangan, bonus, potongan; lihat slip; rekap absensi dan foto).
-- **Telat otomatis**: dihitung sejak 5 menit sebelum jam masuk shift; setiap kelipatan 5 menit dipotong Rp 5.000.
-- **Lembur otomatis**: setiap kelipatan 50 menit setelah jam pulang shift mendapat bonus Rp 10.000.
-- Tabel `pos_jadwal`, `pos_absen`, `pos_gaji` dibuat otomatis saat server pertama kali dijalankan.
-
-### Cetak Printer Thermal 58mm
-Nota dan label barcode dicetak lewat jendela cetak terpisah dengan ukuran halaman tepat (area cetak 48mm), tanpa margin, sehingga tidak lagi menghasilkan kertas kosong panjang. Di dialog cetak pilih printer thermal, margin **None**, skala **100%**.
-
-## Hak akses per role
-
-| Role | Akses |
-|------|-------|
-| **admin / bos** | Semua menu: dashboard, laporan lengkap, user, data master, pengaturan, setoran semua kasir, shift, penggajian |
-| **karyawan** | Absen selfie, shift kerja, slip gaji, kinerja, status kehadiran milik sendiri |
-| **kasir** | Kasir, piutang, retur jual, laporan penjualan milik sendiri, lapor setoran sendiri |
-| **gudang** | Stok barang, pembelian, retur beli, stok opname, supplier |
+Gunakan password yang kuat dan berbeda untuk setiap orang. Sistem mencegah penghapusan akun sendiri dan admin terakhir. Jangan membagikan token setup, password, cadangan database atau foto absensi.
 
 ## Persyaratan
 
-- Windows PC untuk server.
-- Node.js dan npm.
-- MySQL yang dapat diakses oleh PC server dengan database dan tabel aplikasi yang sudah tersedia. Tabel tambahan (`pos_auth`, `pos_setoran`, dan sejenisnya) dibuat otomatis saat server pertama kali berjalan.
+1. Windows dengan Node.js dan npm; untuk menjalankan tes gunakan Node.js 18 atau lebih baru.
+2. Server MySQL yang dapat diakses, dengan database dan tabel POS lama yang kompatibel. Aplikasi memakai driver `mysql` dan fitur kompatibilitas autentikasi MySQL lama; uji kompatibilitas sebelum mengganti versi server database.
+3. Chrome terbaru, scanner barcode yang bekerja sebagai keyboard dan, bila diperlukan, printer thermal beserta driver Windows. Untuk selfie diperlukan kamera dan izin browser.
+4. Akses internet untuk instalasi npm dan library CDN: Bootstrap, Bootstrap Icons, Chart.js, SheetJS, JsBarcode, jsPDF serta MediaPipe/model deteksi wajah. Aplikasi tidak sepenuhnya offline: tanpa CDN grafik, barcode, ekspor/PDF atau sebagian tampilan dan deteksi wajah dapat gagal.
 
-> Konfigurasi koneksi database berada di `server.js` (`dbConfig`). Sesuaikan `host`, `user`, `password`, dan `database` sebelum menjalankan aplikasi. Jangan menyimpan atau membagikan kredensial database di repositori publik.
+## Struktur paket
 
-## Menjalankan aplikasi
+```text
+server.js              Server Express, konfigurasi database dan API
+hr.js                  API absensi, shift dan penggajian
+scale-barcode.js       Pembaca format barcode timbangan
+package.json           Dependensi dan perintah start
+package-lock.json      Versi dependensi terkunci
+28.sql                 Contoh struktur database lama, tanpa data
+public\index.html      Antarmuka dan logika browser
+public\hr.js           Antarmuka SDM
+public\pages\          Fragmen halaman aplikasi
+tests\                 Tes pencarian stok dan barcode timbangan
+README.md              Panduan ini
+```
+
+`logo.dat` dibuat di folder aplikasi ketika logo usaha disimpan; file ini adalah data operasional, bukan bagian paket rilis. `node_modules` juga tidak disertakan dan dipasang dengan npm.
+
+## Instalasi Windows
+
+### 1. Siapkan dan cadangkan database
+
+- **Pengguna lama:** gunakan database POS yang sudah ada dan buat backup lengkap sebelum menjalankan versi baru. Jangan impor contoh skema ke database produksi tanpa pemeriksaan.
+- **Instalasi baru:** `28.sql` adalah dump **struktur saja**, tanpa data barang, akun, transaksi atau konfigurasi usaha. Dump menargetkan MySQL lama dengan tabel MyISAM dan perintah sintaks lama; belum tentu dapat diimpor pada MySQL modern. Uji impor dan kecocokan aplikasi pada database terpisah terlebih dahulu. Nama database dalam dump adalah `cipta`; sesuaikan secara hati-hati untuk lingkungan Anda.
+- Saat server mulai, aplikasi membuat tabel tambahan autentikasi, sesi, retur, piutang, kas awal, setoran, jadwal, absensi dan gaji. Aplikasi juga menambah kolom pembayaran pada `beli`, penanda konsinyasi pada `dbeli`, serta `stock.ScalePLU` dan indeks unik `pos_scale_plu`. Akun database memerlukan izin membaca, menulis, `CREATE` dan `ALTER`. Pastikan backup berhasil dan proses migrasi sukses sebelum transaksi.
+- Migrasi menganggap nilai `beli.Bayar` pada pembelian lama sebagai tunai jika kedua kolom pembayaran baru masih nol; barang lama tidak otomatis ditandai konsinyasi. Periksa laporan setelah migrasi.
+
+### 2. Salin dan konfigurasi
+
+Ekstrak `server-deploy.zip` atau salin seluruh isi folder `server-deploy` ke folder aplikasi pada komputer server. Pastikan `server.js`, `hr.js`, `scale-barcode.js`, `package*.json` dan seluruh `public\pages` ikut tersalin.
+
+Edit objek `dbConfig` di **`server.js` pada komputer server**: sesuaikan `host`, `user`, `password` dan `database`. Versi ini **belum** membaca konfigurasi database dari environment variable. Jangan menaruh password produksi dalam Git atau membagikan paket yang sudah berisi kredensial. Simpan konfigurasi server tujuan dengan aman; saat update, jangan menimpa konfigurasi tanpa mengembalikan pengaturan yang benar.
+
+Di PowerShell, dari folder aplikasi:
 
 ```powershell
 cd D:\pos
@@ -122,84 +75,146 @@ npm install
 npm start
 ```
 
-Aplikasi berjalan di port `3000` secara default. Buka `http://localhost:3000`. Untuk port lain, atur environment variable `PORT`.
-
-### Login pertama
-Jika belum ada user, aplikasi meminta pembuatan akun administrator pertama (memakai token setup yang tampil di jendela server). Setelah itu login dengan memilih user dan memasukkan password.
-
-## Cara pakai harian
-
-1. **Buka aplikasi** di browser, pilih user, masukkan password.
-2. Admin: mulai dari **Dashboard** untuk melihat ringkasan; atur user, kelompok, dan barang lewat menu Administrasi/Stok.
-3. Kasir: buka menu **Kasir** untuk bertransaksi.
-4. Akhir hari: kasir melapor uang real di **Laporan Penjualan → Setoran & Selisih**. Admin memeriksa laporan.
-
-## Cara transaksi (kasir)
-
-1. Buka menu **Kasir**. Kursor otomatis ada di kolom scan; semua bisa dilakukan hanya dengan scanner dan keyboard (tanpa mouse):
-   - **Scan barcode** (atau ketik nama/kode) lalu **Enter** menambah barang. Untuk pencarian nama, **↑/↓** memilih hasil.
-   - Dengan kolom scan kosong: **↑/↓** memilih baris keranjang, **+ / -** mengubah qty, **Del** menghapus baris.
-   - **Alt+1 Tunai, Alt+2 QRIS, Alt+3 Transfer, Alt+4 EDC.**
-   - **Enter** pada kolom scan kosong = bayar. Tunai: kolom uang diterima terisi total (Enter = uang pas, atau ketik nominal lalu Enter). Non-tunai: transaksi langsung diselesaikan, tanpa kolom uang diterima.
-   - **F2** tunda transaksi, **F4** panggil tertunda, **Ctrl+Del** kosongkan keranjang, **Esc** kembali ke kolom scan.
-2. Kembalian tampil besar di panel pembayaran dan kolom scan siap untuk pelanggan berikutnya.
-3. Isi diskon atau pilih anggota bila perlu (opsional).
-4. Metode pembayaran: **Tunai, QRIS, Transfer, EDC**.
-5. Selesaikan transaksi. Struk tercetak dan stok berkurang.
-6. Pelanggan menunggu? Simpan sebagai **transaksi tertunda**, lanjutkan dari daftar tertunda.
-7. Salah input? Batalkan lewat **Laporan Penjualan → Transaksi → Batal**.
-
-## Cara retur penjualan
-
-1. Buka **Retur Jual**, pilih faktur asal.
-2. Isi jumlah barang yang diretur dan nominal refund tunai.
-3. Klik **Simpan Retur**; nota retur tercetak. Cetak ulang kapan saja dari tabel riwayat.
-
-## Cara mengisi setoran kasir
-
-1. Buka **Laporan Penjualan → tab Setoran & Selisih**.
-2. Pilih tanggal (hari ini/kemarin), hitung uang di laci, isi **Uang real**, tambahkan catatan jika perlu.
-3. Klik **Kirim Laporan**. Selisih (plus/minus) dan akumulasinya tampil otomatis.
-
-## Rilis dan pembaruan
-
-Folder [`server-deploy`](./server-deploy) adalah paket rilis siap salin (`server-deploy.zip` berisi paket yang sama). Salin **isi folder tersebut** ke folder aplikasi di PC server, termasuk seluruh folder `public` dan subfolder `public/pages`; jangan hanya menyalin `index.html`.
-
-Setelah file diperbarui:
-
-1. Jalankan `npm install` jika dependensi belum ada.
-2. Pastikan `dbConfig` di `server.js` server tujuan sesuai (paket rilis memakai host database server produksi).
-3. Restart aplikasi. Dengan PM2: `pm2 restart pos-server`.
-4. Di browser, tekan **Ctrl+F5** agar tampilan terbaru dimuat.
-
-Perubahan versi ini: tabel `pos_setoran` dibuat otomatis saat server berjalan; tidak ada dependency baru. Menu "Barang Terlaris" digantikan oleh Laporan Penjualan/Laporan Lengkap.
-
-## Menjalankan terus-menerus dengan PM2 (Windows)
+Ganti `D:\pos` dengan lokasi instalasi. Biarkan jendela server terbuka. Buka `http://localhost:3000` pada server. Port default adalah 3000; untuk menggantinya sebelum `npm start`:
 
 ```powershell
-npm install -g pm2
-npm install -g pm2-windows-startup
-pm2-startup install
-cd D:\pos
-pm2 start server.js --name "pos-server"
-pm2 save
+$env:PORT = "3001"
+npm start
 ```
 
-Perintah berguna: `pm2 status`, `pm2 logs pos-server`, `pm2 restart pos-server`.
+### 3. Setup administrator pertama
 
-## Akses dari HP atau komputer lain
+Jika tabel autentikasi belum memiliki user, konsol server menampilkan token setup satu kali. Buka halaman login, isi token, kode user, nama dan password untuk membuat admin pertama. Kode maksimal 5 karakter; password minimal 3 karakter, tetapi gunakan password yang jauh lebih kuat. Jika sudah ada user autentikasi, setup tidak diulang. Simpan token secara rahasia.
 
-1. Hubungkan perangkat klien dan PC server ke Wi-Fi/LAN yang sama.
-2. Izinkan koneksi masuk TCP port `3000` di Windows Firewall (sebaiknya hanya profil jaringan **Private**).
-3. Buka `http://ALAMAT-IP-SERVER:3000` di browser perangkat klien, misalnya `http://192.168.1.82:3000`.
+Login sebagai admin, lengkapi **Pengaturan** usaha dan logo, buat user sesuai peran, lalu lengkapi kelompok, supplier dan barang. Untuk akun yang ikut absensi, aktifkan opsi terkait pada Manajemen User.
 
-Atur DHCP reservation di router atau IP tetap agar alamat server tidak berubah.
+### 4. Akses dari perangkat lain
 
-**Shortcut:** di Android/iPhone pilih **Tambahkan ke Layar Utama**; di Chrome/Edge komputer pilih opsi membuat shortcut/memasang aplikasi.
+Hubungkan komputer atau HP ke LAN/Wi-Fi yang sama. Cari alamat IPv4 komputer server dengan `ipconfig`, izinkan port aplikasi masuk di Windows Firewall untuk jaringan **Private**, lalu buka `http://IP-SERVER:3000` dari klien. Gunakan IP tetap atau DHCP reservation jika memungkinkan. Jangan membuka database atau aplikasi langsung ke internet.
 
-## Catatan penting
+Kamera browser biasanya membutuhkan **HTTPS** atau `localhost`; HTTP melalui alamat IP LAN bukan secure context. Pada perangkat yang mendukungnya, pilihan foto dapat membuka kamera perangkat sebagai alternatif, tetapi perilakunya tergantung browser. Untuk akses kamera langsung di jaringan, gunakan HTTPS tepercaya.
 
-- Buat backup database sebelum mengubah kelompok barang saat mengedit barang. Perubahan ini mengganti `KdBar` dan memperbarui tabel terkait (`dbeli`, `djual`, `dpending`, `kstock`, `opname`, `rdbeli`, `pos_rdjual`, `tempdbeli`, `tempdjual`).
-- Proses tersebut tidak atomik pada MyISAM; jika terhenti di tengah jalan, data dapat memerlukan pemulihan manual.
-- Stok boleh minus karena penjualan tidak diblokir; lakukan stok opname secara berkala.
-- Simpan kredensial database dengan aman; jangan masukkan rahasia ke commit atau rilis publik.
+### Variabel lingkungan
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `PORT` | Port aplikasi, default `3000`. |
+| `POS_BOOTSTRAP_TOKEN` | Token setup admin pertama; jika tidak diisi, token acak dicetak di konsol saat setup diperlukan. |
+| `COOKIE_SECURE` | Set `true` hanya jika aplikasi diakses melalui HTTPS, agar cookie sesi memakai `Secure`. |
+| `ABSEN_FOTO_HARI` | Retensi foto dalam hari, default `2`, minimum `1`. |
+
+Contoh PowerShell: `$env:ABSEN_FOTO_HARI = "2"` sebelum `npm start`. Environment variable yang diatur di satu jendela PowerShell hanya berlaku untuk proses pada jendela tersebut.
+
+## Panduan kasir
+
+1. Login, buka **Kasir** dan isi kas awal, termasuk angka `0` jika tidak ada modal laci. Penjualan belum bisa disimpan sebelum kas awal dicatat.
+2. Scan barcode atau ketik kode/nama dan pilih hasil. Scanner sebaiknya mengirim **Enter** setelah setiap barcode. Scan dapat dilakukan beruntun; perhatikan pesan jika ada scan yang ditolak. Pembayaran menunggu antrean scan selesai.
+3. Periksa nama, jumlah, harga dan total. Barang yang stoknya kosong tetap bisa terjual dan akan menjadi minus; periksa dan lakukan opname bila diperlukan.
+4. Pilih metode dan selesaikan transaksi. Untuk tunai isi uang diterima; kembalian dihitung otomatis. Untuk QRIS, transfer dan EDC, pastikan pembayaran benar-benar diterima di perangkat/layanan pembayaran sebelum menyelesaikan transaksi: aplikasi mencatat metode, bukan memproses atau memverifikasi pembayaran bank.
+5. Struk dapat dicetak sesuai pengaturan usaha. Pelanggan menunggu? Gunakan transaksi tertunda, lalu panggil kembali.
+6. Di akhir hari buka **Laporan Penjualan → Setoran & Selisih**, isi uang real dan catatan lalu kirim. Admin dapat memeriksa dan mengoreksi. Kasir dapat melapor untuk hari ini atau kemarin.
+
+### Shortcut kasir
+
+| Tombol | Fungsi |
+| --- | --- |
+| `F3` / `Esc` | Kembali ke kolom scan; Esc juga menutup pesan. |
+| `↑` / `↓` | Pilih hasil pencarian atau, saat kolom scan kosong, pilih baris keranjang. |
+| `+` / `-` | Tambah/kurangi qty barang terpilih. |
+| `Del` | Hapus barang terpilih. |
+| `F6` | Ubah qty barang terpilih, lalu Enter. |
+| `F7` | Ubah harga barang terpilih, lalu Enter. Harga berlaku **hanya untuk transaksi ini**, bukan harga master. |
+| `F8` | Isi diskon persen, lalu Enter. |
+| `F9` | Isi/ubah kas awal; setelah ada penjualan hari itu hanya admin dapat mengubahnya. |
+| `F2` / `F4` | Tunda / tampilkan transaksi tertunda; gunakan Tab dan Enter untuk memilih. |
+| `Alt+1` / `Alt+2` / `Alt+3` / `Alt+4` | Pilih tunai / QRIS / transfer / EDC. |
+| `Enter` | Tambah hasil pencarian atau, saat scan kosong, mulai pembayaran; pada tunai masukkan uang lalu Enter. |
+| `Ctrl+Del` | Kosongkan keranjang. |
+
+Kas awal masuk ke uang sistem dalam rekonsiliasi setoran. Periksa tanggal, kasir dan selisih sebelum menyimpan.
+
+## Barang, pencarian dan timbangan
+
+Di **Stok Barang**, gunakan satu kotak pencarian untuk nama, kode, barcode, PLU, kelompok, supplier, satuan, rak, warna, ukuran, harga, markup atau stok. Beberapa kata dapat digabung; angka harga, markup dan stok dicocokkan tepat. Pencarian dilakukan pada seluruh data. Filter terpisah dapat digabung dengan pencarian; reset filter tidak menghapus teks pencarian. Pilih urutan nama, stok, harga dan kolom lain sesuai pilihan di halaman.
+
+Barang dapat diimpor/ekspor dengan Excel melalui tombol dan template pada halaman. Pastikan kode dan data benar sebelum impor. Perubahan kelompok barang dapat mengganti kode dan memperbarui tabel terkait; karena tabel lama MyISAM tidak mendukung transaksi atomik untuk proses ini, buat backup terlebih dahulu.
+
+### RenkMhe TM-F
+
+Format yang didukung adalah **EAN-13: `20` + PLU 5 digit + berat gram 5 digit + check digit**. Contoh `2000041027002` adalah PLU `00041`, berat `02700` gram = **2,700 kg**, dan digit pemeriksa `2`.
+
+1. Di form barang isi **PLU timbangan** unik, misalnya `0041` disimpan sebagai `00041`.
+2. Atur satuan barang **KG** dan harga jual **per kg**.
+3. Atur timbangan agar mencetak format di atas dengan digit pemeriksa EAN-13 yang benar. Scan dari kolom kasir.
+4. Periksa bahwa nama, berat dan total pada layar sesuai label sebelum pembayaran. Barcode biasa yang terdaftar persis diprioritaskan; PLU tidak dikenal, satuan bukan KG, berat nol atau check digit salah ditolak.
+
+Format ini dibuat berdasarkan spesifikasi yang diberikan, **belum diuji pada timbangan fisik**. Uji beberapa PLU, berat dan label asli setelah perangkat tiba sebelum digunakan untuk transaksi.
+
+## Pembelian, retur, opname dan laporan
+
+- **Pembelian:** cari barang, isi qty, harga beli/jual dan diskon; harga barang diperbarui saat pembelian disimpan. Isi nominal **Dibayar kasir (tunai)** dan/atau **Dibayar transfer**. Selisih total menjadi saldo utang supplier. Tandai konsinyasi pada baris barang titipan; laporan menampilkan jumlah dan nilainya.
+- **Retur beli:** pilih pembelian/barang dan catat barang yang dikembalikan ke supplier.
+- **Retur jual:** pilih faktur asal, isi jumlah yang diretur dan refund tunai. Sistem memperbarui stok dan kas; nota retur dapat dicetak ulang dari riwayat.
+- **Stok opname:** cari barang atau tambahkan stok minus, masukkan hasil hitung fisik dan simpan. Selisih memperbarui stok serta dicatat sebagai mutasi.
+- **Piutang:** lihat piutang pelanggan/anggota dan catat pembayaran melalui menu Piutang.
+- **Laporan Penjualan:** pilih rentang tanggal; admin dapat memfilter kasir. Lihat ringkasan metode tunai, QRIS, EDC dan transfer, transaksi, barang terjual serta setoran. Transaksi dapat dibatalkan atau dicetak ulang melalui tab Transaksi.
+- **Laporan Lengkap:** admin/bos dapat memfilter tanggal, kasir dan kelompok, lalu melihat tab Ringkasan, Penjualan, Barang, Pembelian, Retur, Kas dan Stok. Tab Pembelian menampilkan pembayaran tunai/transfer, saldo dan konsinyasi. Gunakan tombol ekspor yang tersedia.
+
+Periksa kecocokan laporan historis dengan catatan kas dan bank, terutama transaksi yang berasal dari sistem lama. Penanda konsinyasi dan laporan tidak menggantikan pemeriksaan perjanjian maupun penyelesaian utang dengan supplier.
+
+## Absensi, shift dan penggajian
+
+1. Admin menandai user **Ikut absensi & penggajian**, lalu membuka **Pengaturan Shift**. Pilih karyawan, tanggal dan hari kerja, lalu simpan jadwal.
+2. Shift biasa berdurasi 11 jam; nama shift yang mengandung `Malam` berdurasi 10 jam. Jam pulang dihitung otomatis, termasuk shift melewati tengah malam. Preset: pagi 07:00–18:00, siang 12:00–23:00, malam 20:00–06:00.
+3. Karyawan membuka **Absen**, mengizinkan kamera dan mengambil selfie masuk serta pulang dengan wajah terlihat. Waktu absensi dicatat berdasarkan jam database saat server menerima foto; pastikan jam dan zona waktu server/database benar.
+4. Deteksi wajah dilakukan di browser. Jika detektor tersedia dan tidak menemukan wajah, foto ditolak. Jika detektor tidak tersedia, foto masih dapat dikirim dengan peringatan tidak terverifikasi; fitur ini bukan verifikasi identitas. Periksa foto secara manual jika diperlukan.
+5. Foto JPEG disimpan sementara di database. Secara default foto lebih dari 2 hari dikosongkan saat server mulai dan setiap jam selama server berjalan; teks absensi tetap ada. Jika server mati, pembersihan berjalan kembali saat server dimulai. Cadangan database yang dibuat sebelumnya dapat tetap menyimpan foto: kelola retensi dan akses backup secara terpisah.
+6. Admin membuka **Penggajian & Absensi**, memilih bulan dan memasukkan gaji pokok, tunjangan, bonus dan potongan lain. Karyawan dapat melihat atau mengunduh slip miliknya; admin dapat melihat slip dan rekap.
+
+**Aturan otomatis:** keterlambatan dihitung dari 5 menit sebelum awal shift; setiap kelipatan 5 menit menghasilkan potongan Rp5.000. Contoh shift 07:00: absen 06:55 menghasilkan 0 menit, 07:00 menghasilkan 5 menit dan potongan Rp5.000. Lembur dihitung setelah akhir shift; setiap kelipatan 50 menit per catatan absensi mendapat Rp10.000. Sisa menit yang belum mencapai kelipatan tidak menghasilkan tambahan. Periksa rekap dan slip sebelum pembayaran gaji.
+
+## Cetak nota dan barcode
+
+1. Pasang dan uji printer melalui Windows dan driver printer. Pada Chrome pilih printer yang benar.
+2. Untuk nota 58 mm, pilih ukuran kertas 58 mm yang sesuai driver, margin **None/Tidak ada**, skala **100%**, nonaktifkan header/footer Chrome. Aplikasi menggunakan halaman 58 mm dengan konten nota sekitar 46 mm.
+3. Di stok, pilih **Barcode**, ukuran **58 mm** atau **40 × 20 mm**, jumlah label, lalu cetak dengan ukuran media yang sesuai. Label 58 mm memiliki konten 46 mm; label 40 mm dirancang untuk media 40 × 20 mm. Barcode menggunakan kolom barcode atau kode barang jika barcode kosong.
+4. Cetak satu nota dan satu label percobaan terlebih dahulu; scan hasil label dan periksa tepi kanan, keterbacaan dan panjang kertas. Pengaturan ukuran media dan area cetak berbeda antar driver/perangkat.
+
+Jika masih keluar kertas kosong panjang atau terpotong, periksa ukuran kertas di preferensi driver **dan** dialog Chrome, margin, skala, orientasi dan preview. Pastikan driver tidak memaksa kertas A4 atau ukuran label lain; uji ulang setelah mengubahnya. Hasil fisik belum dapat dijamin tanpa pengujian pada printer dan driver yang digunakan.
+
+## Update, backup dan pemeliharaan
+
+1. Hentikan transaksi dan cadangkan database lengkap beserta `logo.dat`, konfigurasi database serta file operasional lain yang digunakan. Simpan backup di tempat aman dan uji pemulihannya.
+2. Simpan konfigurasi `dbConfig` server tujuan secara aman. Salin seluruh isi paket baru, termasuk modul barcode dan semua fragmen halaman; jangan mengganti `logo.dat` dengan file kosong.
+3. Jalankan `npm install` bila dependensi belum terpasang atau berubah. Pastikan izin database untuk migrasi, lalu restart proses aplikasi dan periksa log startup serta halaman login.
+4. Pada setiap browser tekan **Ctrl+F5**. Uji login, pencarian, transaksi contoh di database uji, laporan dan perangkat sebelum kembali beroperasi.
+
+Jika memakai process manager, restart proses sesuai konfigurasi di komputer tersebut; pastikan environment variable tetap disetel. Periksa log pembersihan foto dan backup secara berkala.
+
+### Pengujian pengembang
+
+Dari folder aplikasi:
+
+```powershell
+node --test tests\stock-search.test.js tests\scale-barcode.test.js
+node --check server.js
+node --check hr.js
+node --check scale-barcode.js
+```
+
+Tes tersebut tidak menggantikan uji printer, scanner, timbangan, kamera, transaksi dan database nyata. `package.json` tidak menyediakan script test, lint atau build.
+
+## Pemecahan masalah
+
+| Masalah | Periksa |
+| --- | --- |
+| Server gagal mulai / database error | MySQL aktif, jaringan dan `dbConfig` benar, database/tabel tersedia, serta izin `CREATE`/`ALTER` cukup. Baca pesan di konsol. |
+| HP tidak bisa membuka aplikasi | IP server dan port benar, perangkat satu jaringan, server berjalan dan firewall mengizinkan port pada profil Private. |
+| Tidak bisa login / token setup | Gunakan kode dan password yang benar; token setup hanya tersedia saat belum ada user autentikasi dan dicetak di konsol. |
+| Grafik, PDF, Excel atau barcode tidak muncul | Pastikan koneksi internet dan CDN yang diperlukan dapat diakses; muat ulang browser. |
+| Kamera tidak aktif | Berikan izin kamera; gunakan localhost atau HTTPS tepercaya. Periksa dukungan kamera/pemilih foto browser. |
+| Foto tidak lolos | Hadapkan wajah ke kamera dan tambah pencahayaan. Bila detektor tidak tersedia, aplikasi menampilkan peringatan bahwa foto tidak diverifikasi. |
+| Scan timbangan ditolak | Periksa 13 digit, flag `20`, check digit, PLU unik terdaftar, satuan KG dan berat bukan nol. |
+| Cetak kosong/panjang/terpotong | Periksa driver, ukuran media, margin dan skala seperti bagian cetak; coba satu lembar dan periksa preview. |
+
+Gunakan aplikasi pada jaringan tepercaya. HTTP biasa tidak mengenkripsi password, foto atau data transaksi saat melewati jaringan; gunakan HTTPS yang tepercaya bila dibutuhkan. MySQL lama/MyISAM dan autentikasi lama mempunyai keterbatasan keamanan dan pemulihan: batasi akses jaringan, lindungi akun database dan lakukan backup rutin.

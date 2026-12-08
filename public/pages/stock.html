@@ -1,13 +1,26 @@
 <div class="container-fluid px-4 d-none" id="stockView">
+    <div class="stock-search-header">
+      <div>
+        <div class="stock-eyebrow">INVENTORI</div>
+        <h2>Stok Barang</h2>
+        <p>Cari barang dan kelola persediaan di satu tempat.</p>
+      </div>
+      <div class="stock-search-box">
+        <label for="stockSearch" class="form-label fw-semibold small mb-1">Cari semua data barang</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" id="stockSearch" class="form-control" autocomplete="off" maxlength="100" placeholder="Nama, kode, barcode, PLU, harga, stok...">
+          <button type="button" class="btn btn-outline-secondary" id="clearStockSearch" aria-label="Hapus pencarian">Hapus</button>
+        </div>
+        <div class="form-text">Nama, kode, barcode, PLU, kelompok, supplier, rak, satuan, harga atau stok.</div>
+      </div>
+    </div>
     <div class="card mb-3 filter-panel">
       <div class="card-header d-flex justify-content-between align-items-center py-2">
-        <span><i class="bi bi-funnel me-1"></i> Filter &amp; Urutan</span>
-        <button class="btn btn-sm btn-glass" type="button" data-bs-toggle="collapse" data-bs-target="#stockFilters" aria-expanded="false" aria-controls="stockFilters"><i class="bi bi-sliders me-1"></i> Tampilkan</button>
+        <span><i class="bi bi-funnel me-1"></i> Filter &amp; Urutan <span class="text-body-secondary fw-normal small">— opsional, terpisah dari pencarian</span></span>
+        <button class="btn btn-sm btn-glass" type="button" data-bs-toggle="collapse" data-bs-target="#stockFilters" aria-expanded="false" aria-controls="stockFilters"><i class="bi bi-sliders me-1"></i> Buka / tutup</button>
       </div>
       <div class="collapse" id="stockFilters"><div class="card-body"><div class="row g-2">
-        <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Nama barang</label><input type="text" class="form-control form-control-sm" id="searchName" data-filter="searchName" placeholder="Cari nama"></div>
-        <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Kode</label><input type="text" class="form-control form-control-sm" id="searchKdBar" data-filter="searchKdBar" placeholder="Kode"></div>
-        <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Barcode</label><input type="text" class="form-control form-control-sm" id="searchBarcode" data-filter="searchBarcode" placeholder="Barcode"></div>
         <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Kelompok</label><select id="filterKdKel" data-filter="filterKdKel" class="form-select form-select-sm"><option value="">Semua</option></select></div>
         <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Satuan</label><input type="text" class="form-control form-control-sm" data-filter="filterSatuan" placeholder="Satuan"></div>
         <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Rak</label><select id="filterRak" data-filter="filterRak" class="form-select form-select-sm"><option value="">Semua</option></select></div>
@@ -23,7 +36,7 @@
           </select></div>
         <div class="col-6 col-md-3 col-xl-2"><label class="form-label">Arah</label>
           <select id="sortDir" class="form-select form-select-sm" onchange="applySortSelect()"><option value="asc">A-Z / Kecil-Besar</option><option value="desc">Z-A / Besar-Kecil</option></select></div>
-        <div class="col-12 col-xl-2 d-flex align-items-end"><button class="btn btn-sm btn-outline-danger w-100" type="button" onclick="resetStockFilters()"><i class="bi bi-x-circle me-1"></i> Reset</button></div>
+        <div class="col-12 col-xl-2 d-flex align-items-end"><button class="btn btn-sm btn-outline-danger w-100" type="button" onclick="resetStockFilters()"><i class="bi bi-x-circle me-1"></i> Reset filter</button></div>
       </div></div></div>
     </div>
     <!-- Tabel Data Stok -->

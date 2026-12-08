@@ -4,6 +4,7 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { decodeScaleBarcode } = require('./scale-barcode');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -206,7 +207,7 @@ app.use('/api', (req, res, next) => {
   const method = req.method;
   const route = req.path;
   const isRead = method === 'GET';
-  const commonRead = ['/options', '/barang', '/cari-barang', '/kode-barang-berikutnya', '/kelompok', '/pengaturan', '/logo'];
+  const commonRead = ['/options', '/barang', '/cari-barang', '/scan-timbangan', '/kode-barang-berikutnya', '/kelompok', '/pengaturan', '/logo'];
   let allowed = req.user.Role !== 'karyawan' && commonRead.includes(route) && isRead;
 
   if (req.user.Role === 'kasir' || (req.user.Role === 'gudang' && req.user.CanCashier === 'Y')) {
@@ -568,12 +569,26 @@ async function findBarcodeDuplicate(barcode, excludeKdBar) {
   const excludeSql = excludeKdBar ? ' AND KdBar <> ?' : '';
   const params = excludeKdBar ? [barcode, excludeKdBar] : [barcode];
   const rows = await query(`
-    SELECT KdBar, Barcode, KdKel, Nmbar, SatKecil, HBeli, HJual, StAwal, RAK, KDSUPP, WARNA, UKURAN
+    SELECT KdBar, Barcode, ScalePLU, KdKel, Nmbar, SatKecil, HBeli, HJual, StAwal, RAK, KDSUPP, WARNA, UKURAN
     FROM stock
     WHERE Barcode = ?${excludeSql}
     LIMIT 1
   `, params);
 
+  return rows[0] || null;
+}
+
+function normalizeScalePLU(value) {
+  const plu = String(value == null ? '' : value).trim();
+  if (!plu) return null;
+  if (!/^\d{1,5}$/.test(plu)) throw new Error('PLU timbangan harus berupa 1 sampai 5 digit angka.');
+  return plu.padStart(5, '0');
+}
+
+async function findScalePLUDuplicate(plu, excludeKdBar) {
+  if (!plu) return null;
+  const rows = await query(`SELECT KdBar, Nmbar FROM stock WHERE ScalePLU = ?${excludeKdBar ? ' AND KdBar <> ?' : ''} LIMIT 1`,
+    excludeKdBar ? [plu, excludeKdBar] : [plu]);
   return rows[0] || null;
 }
 
@@ -629,20 +644,52 @@ app.get('/api/cari-barang', async (req, res) => {
     const search = String(req.query.q || '').trim();
     if (!search) return res.json({ success: true, data: [] });
 
-    const pattern = `%${search}%`;
+    const likePattern = `%${search}%`;
+    const exactPattern = search;
+
     const data = await query(`
-            SELECT s.KdBar, s.Barcode, s.Nmbar, s.Satkecil AS SatKecil, s.HBeli, s.HPokok, s.HJual,
-              s.StAwal, s.StMasuk, s.StKeluar, s.KdKel,
-              (s.StAwal + IFNULL(s.StMasuk, 0) - s.StKeluar) AS Stok,
-             k.NMKEL AS NmKel
+      SELECT s.KdBar, s.Barcode, s.Nmbar, s.Satkecil AS SatKecil, s.HBeli, s.HPokok, s.HJual,
+        s.StAwal, s.StMasuk, s.StKeluar, s.KdKel,
+        (s.StAwal + IFNULL(s.StMasuk, 0) - s.StKeluar) AS Stok,
+        k.NMKEL AS NmKel,
+        CASE
+          WHEN s.KdBar = ? THEN 0
+          WHEN s.Barcode = ? THEN 1
+          WHEN s.KdBar LIKE ? THEN 2
+          WHEN s.Barcode LIKE ? THEN 3
+          ELSE 4
+        END AS relevance
       FROM stock s LEFT JOIN kelompok k ON k.KDKEL = s.KdKel
-      WHERE s.KdBar LIKE ? OR s.Barcode LIKE ? OR s.Nmbar LIKE ?
-      ORDER BY s.Nmbar ASC LIMIT 30
-    `, [pattern, pattern, pattern]);
+      WHERE s.KdBar = ? OR s.Barcode = ? OR s.KdBar LIKE ? OR s.Barcode LIKE ? OR s.Nmbar LIKE ?
+      ORDER BY relevance ASC, s.Nmbar ASC LIMIT 30
+    `, [exactPattern, exactPattern, likePattern, likePattern, exactPattern, exactPattern, likePattern, likePattern, likePattern]);
 
     res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Gagal mencari barang: ' + err.message });
+  }
+});
+
+app.get('/api/scan-timbangan', async (req, res) => {
+  const code = String(req.query.barcode || '').trim();
+  if (!/^20\d{11}$/.test(code)) return res.status(400).json({ success: false, message: 'Format barcode timbangan tidak valid.' });
+  try {
+    const fields = `s.KdBar, s.Barcode, s.Nmbar, s.Satkecil AS SatKecil, s.HBeli, s.HPokok, s.HJual,
+      s.StAwal, s.StMasuk, s.StKeluar, s.KdKel, (s.StAwal + IFNULL(s.StMasuk, 0) - s.StKeluar) AS Stok`;
+    const exact = await query(`SELECT ${fields} FROM stock s WHERE s.Barcode = ? OR s.KdBar = ? LIMIT 2`, [code, code]);
+    if (exact.length > 1) return res.status(409).json({ success: false, message: 'Barcode dipakai oleh lebih dari satu barang.' });
+    if (exact.length) return res.json({ success: true, data: exact[0], qty: 1 });
+    let decoded;
+    try { decoded = decodeScaleBarcode(code); }
+    catch (err) { return res.status(400).json({ success: false, message: err.message }); }
+    const items = await query(`SELECT ${fields} FROM stock s WHERE s.ScalePLU = ? LIMIT 1`, [decoded.plu]);
+    if (!items.length) return res.status(404).json({ success: false, message: `PLU timbangan ${decoded.plu} belum didaftarkan pada barang.` });
+    if (String(items[0].SatKecil || '').trim().toUpperCase() !== 'KG') {
+      return res.status(400).json({ success: false, message: `Satuan barang PLU ${decoded.plu} harus KG.` });
+    }
+    res.json({ success: true, data: items[0], qty: decoded.qty });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal membaca barcode timbangan: ' + err.message });
   }
 });
 
@@ -672,29 +719,50 @@ app.get('/api/barang', async (req, res) => {
     let whereClauses = [];
     let params = [];
 
+    const search = String(req.query.search || '').trim();
+    if (search.length > 100) return res.status(400).json({ success: false, message: 'Pencarian maksimal 100 karakter.' });
+    if (search) {
+      const fields = ['s.Nmbar', 's.KdBar', 's.Barcode', 's.ScalePLU', 's.KdKel', 'k.NMKEL',
+        's.SatKecil', 's.RAK', 's.KDSUPP', 'supplier.NmSupp', 's.WARNA', 's.UKURAN'];
+      search.split(/\s+/).forEach(term => {
+        const conditions = fields.map(field => `${field} LIKE ?`);
+        const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+        params.push(...fields.map(() => pattern));
+        const numeric = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(term)
+          ? term.replace(/\./g, '').replace(',', '.')
+          : /^-?\d+(,\d+)?$/.test(term) ? term.replace(',', '.') : term;
+        if (/^-?\d+(\.\d+)?$/.test(numeric) && Number.isFinite(Number(numeric))) {
+          conditions.push('s.HBeli = ?', 's.HJual = ?', '(s.StAwal + IFNULL(s.StMasuk, 0) - s.StKeluar) = ?',
+            'ROUND(CASE WHEN s.HBeli > 0 THEN ((s.HJual - s.HBeli) / s.HBeli * 100) ELSE 0 END, 2) = ?');
+          params.push(Number(numeric), Number(numeric), Number(numeric), Number(numeric));
+        }
+        whereClauses.push(`(${conditions.join(' OR ')})`);
+      });
+    }
+
     if (searchName) {
-      whereClauses.push('Nmbar LIKE ?');
+      whereClauses.push('s.Nmbar LIKE ?');
       params.push(`%${searchName}%`);
     }
     if (searchBarcode) {
-      whereClauses.push('Barcode LIKE ?');
+      whereClauses.push('s.Barcode LIKE ?');
       params.push(`%${searchBarcode}%`);
     }
     if (searchKdBar) {
-      whereClauses.push('KdBar LIKE ?');
+      whereClauses.push('s.KdBar LIKE ?');
       params.push(`%${searchKdBar}%`);
     }
     if (filterKdKel) {
-      whereClauses.push('KdKel = ?');
+      whereClauses.push('s.KdKel = ?');
       params.push(filterKdKel);
     }
     if (filterRak) {
-      whereClauses.push('RAK = ?');
+      whereClauses.push('s.RAK = ?');
       params.push(filterRak);
     }
 
     // Filter per kolom: teks (LIKE) dan rentang angka (min/max)
-    const textColumns = { filterSatuan: 'SatKecil', filterSupplier: 'KDSUPP' };
+    const textColumns = { filterSatuan: 's.SatKecil', filterSupplier: 's.KDSUPP' };
     Object.entries(textColumns).forEach(([key, column]) => {
       const value = String(req.query[key] || '').trim();
       if (value) {
@@ -703,10 +771,10 @@ app.get('/api/barang', async (req, res) => {
       }
     });
     const numericColumns = {
-      HBeli: 'HBeli',
-      HJual: 'HJual',
-      Markup: '(CASE WHEN HBeli > 0 THEN ((HJual - HBeli) / HBeli * 100) ELSE 0 END)',
-      Stok: '(StAwal + IFNULL(StMasuk, 0) - StKeluar)'
+      HBeli: 's.HBeli',
+      HJual: 's.HJual',
+      Markup: '(CASE WHEN s.HBeli > 0 THEN ((s.HJual - s.HBeli) / s.HBeli * 100) ELSE 0 END)',
+      Stok: '(s.StAwal + IFNULL(s.StMasuk, 0) - s.StKeluar)'
     };
     Object.entries(numericColumns).forEach(([name, expression]) => {
       [['Min', '>='], ['Max', '<=']].forEach(([bound, operator]) => {
@@ -723,25 +791,26 @@ app.get('/api/barang', async (req, res) => {
 
     // Urutan kolom: hanya kolom dalam daftar putih yang boleh dipakai
     const sortColumns = {
-      KdBar: 'KdBar', Barcode: 'Barcode', Nmbar: 'Nmbar', KdKel: 'KdKel', SatKecil: 'SatKecil',
-      HBeli: 'HBeli', HJual: 'HJual', Markup: 'markup', Stok: 'Stok', RAK: 'RAK', KDSUPP: 'KDSUPP'
+      KdBar: 's.KdBar', Barcode: 's.Barcode', Nmbar: 's.Nmbar', KdKel: 's.KdKel', SatKecil: 's.SatKecil',
+      HBeli: 's.HBeli', HJual: 's.HJual', Markup: 'markup', Stok: 'Stok', RAK: 's.RAK', KDSUPP: 's.KDSUPP'
     };
-    const sortColumn = sortColumns[req.query.sortBy] || 'KdBar';
+    const sortColumn = sortColumns[req.query.sortBy] || 's.KdBar';
     const sortDirection = String(req.query.sortDir).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
-    const orderSql = `ORDER BY ${sortColumn} ${sortDirection}` + (sortColumn === 'KdBar' ? '' : ', KdBar ASC');
+    const orderSql = `ORDER BY ${sortColumn} ${sortDirection}` + (sortColumn === 's.KdBar' ? '' : ', s.KdBar ASC');
+    const fromSql = 'FROM stock s LEFT JOIN kelompok k ON k.KDKEL = s.KdKel LEFT JOIN supp supplier ON supplier.KdSupp = s.KDSUPP';
 
     // Hitung Total Data
-    const countSql = `SELECT COUNT(*) as total FROM stock ${whereSql}`;
+    const countSql = `SELECT COUNT(*) as total ${fromSql} ${whereSql}`;
     const totalResult = await query(countSql, params);
     const totalItems = totalResult[0].total;
     const totalPages = Math.ceil(totalItems / limit) || 1;
 
     // Fetch Data
     const dataSql = `
-            SELECT KdBar, Barcode, KdKel, Nmbar, SatKecil, HBeli, HJual, StAwal, StMasuk, StKeluar,
-              (StAwal + IFNULL(StMasuk, 0) - StKeluar) AS Stok, RAK, KDSUPP, WARNA, UKURAN,
-              CASE WHEN HBeli > 0 THEN ((HJual - HBeli) / HBeli * 100) ELSE 0 END AS markup
-      FROM stock
+            SELECT s.KdBar, s.Barcode, s.ScalePLU, s.KdKel, s.Nmbar, s.SatKecil, s.HBeli, s.HJual, s.StAwal, s.StMasuk, s.StKeluar,
+              (s.StAwal + IFNULL(s.StMasuk, 0) - s.StKeluar) AS Stok, s.RAK, s.KDSUPP, s.WARNA, s.UKURAN,
+              CASE WHEN s.HBeli > 0 THEN ((s.HJual - s.HBeli) / s.HBeli * 100) ELSE 0 END AS markup
+      ${fromSql}
       ${whereSql}
       ${orderSql}
       LIMIT ? OFFSET ?
@@ -769,6 +838,12 @@ app.get('/api/barang', async (req, res) => {
 app.post('/api/barang', async (req, res) => {
   try {
     let { KdBar, Barcode, KdKel, Nmbar, SatKecil, HBeli, HJual, StAwal, RAK, KDSUPP, WARNA, UKURAN } = req.body;
+    let scalePLU;
+    try { scalePLU = normalizeScalePLU(req.body.ScalePLU); }
+    catch (err) { return res.status(400).json({ success: false, message: err.message }); }
+    if (scalePLU && String(SatKecil || '').trim().toUpperCase() !== 'KG') {
+      return res.status(400).json({ success: false, message: 'Barang dengan PLU timbangan harus menggunakan satuan KG dan harga per kg.' });
+    }
 
     if (!Nmbar) {
       return res.status(400).json({ success: false, message: 'Nama Barang (Nmbar) wajib diisi!' });
@@ -788,20 +863,25 @@ app.post('/api/barang', async (req, res) => {
         duplicate
       });
     }
+    const duplicatePLU = await findScalePLUDuplicate(scalePLU);
+    if (duplicatePLU) return res.status(409).json({ success: false, message: `PLU timbangan sudah digunakan oleh ${duplicatePLU.KdBar} (${duplicatePLU.Nmbar}).` });
 
     const sql = `
-      INSERT INTO stock (KdBar, Barcode, KdKel, Nmbar, SatKecil, HBeli, HPokok, HJual, StAwal, RAK, KDSUPP, WARNA, UKURAN)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO stock (KdBar, Barcode, ScalePLU, KdKel, Nmbar, SatKecil, HBeli, HPokok, HJual, StAwal, RAK, KDSUPP, WARNA, UKURAN)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     await query(sql, [
-      KdBar, Barcode || null, KdKel || 'UM', Nmbar, SatKecil || 'PCS',
+      KdBar, Barcode || null, scalePLU, KdKel || 'UM', Nmbar, SatKecil || 'PCS',
       HBeli || 0, HBeli || 0, HJual || 0, StAwal || 0, RAK || '', KDSUPP || '',
       WARNA || '', UKURAN || ''
     ]);
 
     res.json({ success: true, message: `Barang berhasil ditambahkan dengan kode ${KdBar}.`, KdBar });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY' && String(err.message).includes('pos_scale_plu')) {
+      return res.status(409).json({ success: false, message: 'PLU timbangan sudah digunakan oleh barang lain.' });
+    }
     res.status(500).json({ success: false, message: 'Gagal menambah barang: ' + err.message });
   }
 });
@@ -2363,8 +2443,16 @@ app.put('/api/barang/:kdBar', async (req, res) => {
       });
     }
 
-    const existingProducts = await query('SELECT KdBar, KdKel FROM stock WHERE KdBar = ? LIMIT 1', [kdBar]);
+    const existingProducts = await query('SELECT KdBar, KdKel, ScalePLU FROM stock WHERE KdBar = ? LIMIT 1', [kdBar]);
     if (!existingProducts.length) return res.status(404).json({ success: false, message: 'Barang tidak ditemukan.' });
+    let scalePLU;
+    try { scalePLU = normalizeScalePLU(req.body.ScalePLU === undefined ? existingProducts[0].ScalePLU : req.body.ScalePLU); }
+    catch (err) { return res.status(400).json({ success: false, message: err.message }); }
+    if (scalePLU && String(SatKecil || '').trim().toUpperCase() !== 'KG') {
+      return res.status(400).json({ success: false, message: 'Barang dengan PLU timbangan harus menggunakan satuan KG dan harga per kg.' });
+    }
+    const duplicatePLU = await findScalePLUDuplicate(scalePLU, kdBar);
+    if (duplicatePLU) return res.status(409).json({ success: false, message: `PLU timbangan sudah digunakan oleh ${duplicatePLU.KdBar} (${duplicatePLU.Nmbar}).` });
 
     if (String(existingProducts[0].KdKel || '') !== nextKdKel) {
       newKdBar = await generateNextKdBar(nextKdKel);
@@ -2385,10 +2473,10 @@ app.put('/api/barang/:kdBar', async (req, res) => {
     }
 
     await query(`UPDATE stock
-      SET KdBar = ?, Barcode = ?, KdKel = ?, Nmbar = ?, SatKecil = ?, HBeli = ?, HPokok = ?, HJual = ?, StAwal = ?, RAK = ?, KDSUPP = ?, WARNA = ?, UKURAN = ?
+      SET KdBar = ?, Barcode = ?, ScalePLU = ?, KdKel = ?, Nmbar = ?, SatKecil = ?, HBeli = ?, HPokok = ?, HJual = ?, StAwal = ?, RAK = ?, KDSUPP = ?, WARNA = ?, UKURAN = ?
       WHERE KdBar = ?`,
     [
-      newKdBar, Barcode || null, nextKdKel, Nmbar, SatKecil || 'PCS',
+      newKdBar, Barcode || null, scalePLU, nextKdKel, Nmbar, SatKecil || 'PCS',
       HBeli || 0, HBeli || 0, HJual || 0, StAwal || 0, RAK || '', KDSUPP || '',
       WARNA || '', UKURAN || '', kdBar
     ]);
@@ -2405,6 +2493,9 @@ app.put('/api/barang/:kdBar', async (req, res) => {
     }
     if (rollbackErrors.length) console.error('Gagal memulihkan referensi kode barang:', rollbackErrors.join('; '));
     const recoveryMessage = rollbackErrors.length ? ' Referensi sebagian gagal dipulihkan; periksa database.' : '';
+    if (err.code === 'ER_DUP_ENTRY' && String(err.message).includes('pos_scale_plu')) {
+      return res.status(409).json({ success: false, message: 'PLU timbangan sudah digunakan oleh barang lain.' + recoveryMessage });
+    }
     res.status(500).json({ success: false, message: 'Gagal mengubah barang: ' + err.message + recoveryMessage });
   }
 });
@@ -2428,6 +2519,7 @@ async function startServer() {
   try {
     await ensureAuthTables();
     await ensurePurchaseReportingColumns();
+    await ensureScalePLUColumn();
     const hr = require('./hr')({ query, hasManagerRole });
     await hr.ensureTables();
     hr.register(app);
@@ -2452,6 +2544,15 @@ async function ensurePurchaseReportingColumns() {
     if (!found.length) await query(alter);
   }
   await query("UPDATE beli SET BayarTunai = Bayar WHERE BayarTunai = 0 AND BayarTransfer = 0 AND Bayar > 0");
+}
+
+async function ensureScalePLUColumn() {
+  const found = await query("SHOW COLUMNS FROM stock LIKE 'ScalePLU'");
+  if (!found.length) await query('ALTER TABLE stock ADD COLUMN ScalePLU char(5) DEFAULT NULL');
+  const indexes = await query('SHOW INDEX FROM stock');
+  if (!indexes.some(index => index.Key_name === 'pos_scale_plu')) {
+    await query('ALTER TABLE stock ADD UNIQUE KEY pos_scale_plu (ScalePLU)');
+  }
 }
 
 startServer();
