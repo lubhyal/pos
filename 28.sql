@@ -64,6 +64,8 @@ CREATE TABLE IF NOT EXISTS `beli` (
   `PPNRp` decimal(12,2) NOT NULL default '0.00',
   `GTotal` decimal(12,2) NOT NULL default '0.00',
   `Bayar` decimal(12,2) NOT NULL default '0.00',
+  `BayarTunai` decimal(12,2) NOT NULL default '0.00',
+  `BayarTransfer` decimal(12,2) NOT NULL default '0.00',
   `Pos` char(1) default 'N',
   `Lain` decimal(12,2) NOT NULL default '0.00',
   `KDSUPP` varchar(15) default NULL,
@@ -85,6 +87,7 @@ CREATE TABLE IF NOT EXISTS `dbeli` (
   `Hbeli` decimal(12,2) default '0.00',
   `Disc` decimal(5,2) default '0.00',
   `Jumlah` decimal(12,2) default '0.00',
+  `Konsinyasi` char(1) NOT NULL default 'N',
   KEY `NoFak` (`NoFak`)
 ) TYPE=MyISAM;
 
@@ -347,9 +350,11 @@ CREATE TABLE IF NOT EXISTS `stock` (
   `UKURAN` varchar(10) NOT NULL default '',
   `KDSUPP` varchar(15) NOT NULL default '',
   `RAK` varchar(15) NOT NULL default '',
+  `ScalePLU` char(5) default NULL,
   PRIMARY KEY  (`KdBar`),
   KEY `Kdbar` (`KdBar`),
-  KEY `Barcode` (`Barcode`)
+  KEY `Barcode` (`Barcode`),
+  UNIQUE KEY `pos_scale_plu` (`ScalePLU`)
 ) TYPE=MyISAM;
 
 -- Data exporting was unselected.
@@ -598,6 +603,137 @@ CREATE TABLE IF NOT EXISTS `usaha` (
 ) TYPE=MyISAM;
 
 -- Data exporting was unselected.
+
+-- Tables used by current POS authentication, returns, cash management, and HR features.
+-- Dumping structure for table cipta.pos_auth
+CREATE TABLE IF NOT EXISTS `pos_auth` (
+  `KdUser` varchar(5) NOT NULL,
+  `Nmuser` varchar(20) NOT NULL,
+  `PasswordHash` varchar(255) NOT NULL,
+  `Role` varchar(15) NOT NULL default 'kasir',
+  `IsActive` char(1) NOT NULL default 'Y',
+  `CanCashier` char(1) NOT NULL default 'N',
+  `IsKaryawan` char(1) NOT NULL default 'N',
+  PRIMARY KEY (`KdUser`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_sessions
+CREATE TABLE IF NOT EXISTS `pos_sessions` (
+  `TokenHash` char(64) NOT NULL,
+  `KdUser` varchar(5) NOT NULL,
+  `ExpiresAt` datetime NOT NULL,
+  PRIMARY KEY (`TokenHash`),
+  KEY `KdUser` (`KdUser`),
+  KEY `ExpiresAt` (`ExpiresAt`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_rjual
+CREATE TABLE IF NOT EXISTS `pos_rjual` (
+  `NoFak` varchar(15) NOT NULL,
+  `SourceNoFak` varchar(15) NOT NULL,
+  `SourceTgl` date NOT NULL,
+  `KdKasir` varchar(5) NOT NULL,
+  `TglFak` date NOT NULL,
+  `Total` decimal(12,2) NOT NULL default '0.00',
+  `PPN` decimal(12,2) NOT NULL default '0.00',
+  `GTotal` decimal(12,2) NOT NULL default '0.00',
+  `Bayar` decimal(12,2) NOT NULL default '0.00',
+  PRIMARY KEY (`NoFak`),
+  KEY `SourceInvoice` (`SourceTgl`, `KdKasir`, `SourceNoFak`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_rdjual
+CREATE TABLE IF NOT EXISTS `pos_rdjual` (
+  `NoFak` varchar(15) NOT NULL,
+  `KdBar` varchar(13) NOT NULL,
+  `Qty` decimal(7,3) NOT NULL default '0.000',
+  `HJual` decimal(12,2) NOT NULL default '0.00',
+  `Jumlah` decimal(12,2) NOT NULL default '0.00',
+  KEY `NoFak` (`NoFak`),
+  KEY `KdBar` (`KdBar`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_piutang
+CREATE TABLE IF NOT EXISTS `pos_piutang` (
+  `NoBukti` varchar(40) NOT NULL,
+  `KdAng` char(15) NOT NULL,
+  `Tgl` date NOT NULL,
+  `NoFak` varchar(15) NOT NULL,
+  `KdUser` varchar(5) NOT NULL,
+  `Debit` decimal(12,2) NOT NULL default '0.00',
+  `Kredit` decimal(12,2) NOT NULL default '0.00',
+  `Ket` varchar(40) default NULL,
+  PRIMARY KEY (`NoBukti`),
+  KEY `MemberInvoice` (`KdAng`, `NoFak`),
+  KEY `Tgl` (`Tgl`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_setoran
+CREATE TABLE IF NOT EXISTS `pos_setoran` (
+  `Tgl` date NOT NULL,
+  `KdUser` varchar(5) NOT NULL,
+  `Sistem` decimal(14,2) NOT NULL default '0.00',
+  `Uang` decimal(14,2) NOT NULL default '0.00',
+  `Selisih` decimal(14,2) NOT NULL default '0.00',
+  `Ket` varchar(100) default NULL,
+  `DicatatOleh` varchar(5) default NULL,
+  `DicatatPada` datetime default NULL,
+  PRIMARY KEY (`Tgl`, `KdUser`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_kasawal
+CREATE TABLE IF NOT EXISTS `pos_kasawal` (
+  `Tgl` date NOT NULL,
+  `KdUser` varchar(5) NOT NULL,
+  `Awal` decimal(14,2) NOT NULL default '0.00',
+  `DicatatOleh` varchar(5) default NULL,
+  `DicatatPada` datetime default NULL,
+  PRIMARY KEY (`Tgl`, `KdUser`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_jadwal
+CREATE TABLE IF NOT EXISTS `pos_jadwal` (
+  `KdUser` varchar(5) NOT NULL,
+  `Tgl` date NOT NULL,
+  `Mulai` time NOT NULL,
+  `Selesai` time NOT NULL,
+  `Nama` varchar(20) default NULL,
+  `DicatatOleh` varchar(5) default NULL,
+  PRIMARY KEY (`KdUser`, `Tgl`),
+  KEY `Tgl` (`Tgl`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_absen
+CREATE TABLE IF NOT EXISTS `pos_absen` (
+  `Id` int unsigned NOT NULL auto_increment,
+  `KdUser` varchar(5) NOT NULL,
+  `Tgl` date NOT NULL,
+  `JamMasuk` datetime NOT NULL,
+  `JamPulang` datetime default NULL,
+  `FotoMasuk` mediumtext,
+  `FotoPulang` mediumtext,
+  `ShiftMulai` time default NULL,
+  `ShiftSelesai` time default NULL,
+  `TelatMenit` int NOT NULL default '0',
+  `LemburMenit` int NOT NULL default '0',
+  PRIMARY KEY (`Id`),
+  KEY `UserTgl` (`KdUser`, `Tgl`),
+  KEY `JamMasuk` (`JamMasuk`)
+) TYPE=MyISAM;
+
+-- Dumping structure for table cipta.pos_gaji
+CREATE TABLE IF NOT EXISTS `pos_gaji` (
+  `KdUser` varchar(5) NOT NULL,
+  `Periode` char(7) NOT NULL,
+  `Pokok` decimal(14,2) NOT NULL default '0.00',
+  `Tunjangan` decimal(14,2) NOT NULL default '0.00',
+  `Bonus` decimal(14,2) NOT NULL default '0.00',
+  `PotonganLain` decimal(14,2) NOT NULL default '0.00',
+  `Catatan` varchar(100) default NULL,
+  `DicatatOleh` varchar(5) default NULL,
+  `DicatatPada` datetime default NULL,
+  PRIMARY KEY (`KdUser`, `Periode`)
+) TYPE=MyISAM;
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
