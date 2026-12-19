@@ -77,7 +77,7 @@ const ABSEN_COLS = `a.Id, a.KdUser, DATE_FORMAT(a.Tgl, '%Y-%m-%d') AS Tgl,
   TIME_FORMAT(a.ShiftMulai, '%H:%i:%s') AS ShiftMulai, TIME_FORMAT(a.ShiftSelesai, '%H:%i:%s') AS ShiftSelesai,
   a.TelatMenit, a.LemburMenit, (a.FotoMasuk IS NOT NULL) AS AdaFotoMasuk, (a.FotoPulang IS NOT NULL) AS AdaFotoPulang`;
 
-module.exports = function createHr({ query, hasManagerRole }) {
+module.exports = function createHr({ query, hasManagerRole, tableEngine = 'TYPE=MyISAM' }) {
   const handle = fn => async (req, res) => {
     try { await fn(req, res); }
     catch (err) {
@@ -113,7 +113,7 @@ module.exports = function createHr({ query, hasManagerRole }) {
       DicatatOleh varchar(5) default NULL,
       PRIMARY KEY (KdUser, Tgl),
       KEY Tgl (Tgl)
-    ) TYPE=MyISAM`);
+    ) ${tableEngine}`);
     await query(`CREATE TABLE IF NOT EXISTS pos_absen (
       Id int unsigned NOT NULL auto_increment,
       KdUser varchar(5) NOT NULL,
@@ -129,7 +129,7 @@ module.exports = function createHr({ query, hasManagerRole }) {
       PRIMARY KEY (Id),
       KEY UserTgl (KdUser, Tgl),
       KEY JamMasuk (JamMasuk)
-    ) TYPE=MyISAM`);
+    ) ${tableEngine}`);
     await query(`CREATE TABLE IF NOT EXISTS pos_gaji (
       KdUser varchar(5) NOT NULL,
       Periode char(7) NOT NULL,
@@ -141,7 +141,7 @@ module.exports = function createHr({ query, hasManagerRole }) {
       DicatatOleh varchar(5) default NULL,
       DicatatPada datetime default NULL,
       PRIMARY KEY (KdUser, Periode)
-    ) TYPE=MyISAM`);
+    ) ${tableEngine}`);
   }
 
   // Foto hanya untuk validasi sementara: dikosongkan permanen setelah FOTO_RETENSI_HARI hari; jam absensi tetap tersimpan.

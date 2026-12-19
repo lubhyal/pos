@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS `anggota` (
   `IURAN` decimal(10,2) default '0.00',
   PRIMARY KEY  (`KdAng`),
   KEY `NmSupp` (`NmAng`)
-) TYPE=MyISAM COMMENT='Master Data Anggota';
+) ENGINE=MyISAM COMMENT='Master Data Anggota';
 
 -- Data exporting was unselected.
 
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `beli` (
   `Lain` decimal(12,2) NOT NULL default '0.00',
   `KDSUPP` varchar(15) default NULL,
   PRIMARY KEY  (`NoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS `dbeli` (
   `Jumlah` decimal(12,2) default '0.00',
   `Konsinyasi` char(1) NOT NULL default 'N',
   KEY `NoFak` (`NoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS `djual` (
   `KDANG` varchar(15) default NULL,
   `Disc2` decimal(5,0) NOT NULL default '0',
   KEY `NoFak` (`TglFak`,`KdKasir`,`nofak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -139,7 +139,7 @@ CREATE TABLE IF NOT EXISTS `dpending` (
   `Jumlah` decimal(12,2) default '0.00',
   `KdGudang` varchar(4) default '0',
   KEY `NoFak` (`TglFak`,`KdKasir`,`nofak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS `fakturis` (
   `FakBpiut` varchar(10) default NULL,
   `FakBhut` varchar(10) default NULL,
   PRIMARY KEY  (`Tipu`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -173,7 +173,7 @@ CREATE TABLE IF NOT EXISTS `jual` (
   `KOND` char(1) default '1',
   `KDANG` varchar(15) default NULL,
   KEY `nofak` (`tglfak`,`kdkasir`,`nofak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -188,7 +188,7 @@ CREATE TABLE IF NOT EXISTS `kakredit` (
   `NAMA` varchar(20) default NULL,
   `NOMOR` varchar(20) default NULL,
   KEY `nofak` (`tglfak`,`kdkasir`,`nofak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -202,7 +202,7 @@ CREATE TABLE IF NOT EXISTS `kasjual` (
   `Laci` int(5) default '0',
   `Batal` decimal(10,2) NOT NULL default '0.00',
   KEY `Tgl` (`Tgl`,`KdUser`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS `kelompok` (
   `KDKEL` varchar(4) NOT NULL default '0',
   `NMKEL` varchar(25) default '0',
   PRIMARY KEY  (`KDKEL`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -226,7 +226,7 @@ CREATE TABLE IF NOT EXISTS `kstock` (
   `kdGudang` varchar(4) default NULL,
   KEY `KdBar` (`KdBar`,`Tgl`),
   KEY `NoBukti` (`NoBukti`,`Ket`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -242,7 +242,7 @@ CREATE TABLE IF NOT EXISTS `kunci` (
   `HAK5` varchar(30) default NULL,
   PRIMARY KEY  (`KdUser`),
   KEY `KdUser` (`KdUser`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -258,7 +258,7 @@ CREATE TABLE IF NOT EXISTS `opname` (
   `HBELI` decimal(12,2) default '0.00',
   `HPOKOK` decimal(12,2) default '0.00',
   KEY `Tgl` (`Tgl`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -275,7 +275,7 @@ CREATE TABLE IF NOT EXISTS `pending` (
   `GTotal` decimal(12,2) default '0.00',
   `KDANG` varchar(15) default NULL,
   KEY `nofak` (`tglfak`,`kdkasir`,`nofak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -297,7 +297,7 @@ CREATE TABLE IF NOT EXISTS `rbeli` (
   `Lain` decimal(10,2) NOT NULL default '0.00',
   `KDSUPP` char(15) default NULL,
   PRIMARY KEY  (`NoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -315,7 +315,7 @@ CREATE TABLE IF NOT EXISTS `rdbeli` (
   `Disc` decimal(5,2) default '0.00',
   `Jumlah` decimal(10,2) default '0.00',
   KEY `NoFak` (`NoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -355,7 +355,7 @@ CREATE TABLE IF NOT EXISTS `stock` (
   KEY `Kdbar` (`KdBar`),
   KEY `Barcode` (`Barcode`),
   UNIQUE KEY `pos_scale_plu` (`ScalePLU`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -372,7 +372,7 @@ CREATE TABLE IF NOT EXISTS `supp` (
   `WPage` char(40) default NULL,
   PRIMARY KEY  (`KdSupp`),
   KEY `NmCust` (`NmSupp`)
-) TYPE=MyISAM COMMENT='Master Data Supplier';
+) ENGINE=MyISAM COMMENT='Master Data Supplier';
 
 -- Data exporting was unselected.
 
@@ -391,7 +391,7 @@ CREATE TABLE IF NOT EXISTS `tempbeli` (
   `GTotal` decimal(12,2) default '0.00',
   `Bayar` decimal(12,2) default '0.00',
   PRIMARY KEY  (`NoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -405,7 +405,7 @@ CREATE TABLE IF NOT EXISTS `tempcn` (
   `Sebesar` decimal(12,2) NOT NULL default '0.00',
   `Ket` varchar(30) default NULL,
   `SisaCN` decimal(12,2) NOT NULL default '0.00'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -433,7 +433,7 @@ CREATE TABLE IF NOT EXISTS `tempdbeli` (
   `QTY3` decimal(7,2) NOT NULL default '0.00',
   `MST` char(1) NOT NULL default 'N',
   KEY `NoFak` (`NoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -453,7 +453,7 @@ CREATE TABLE IF NOT EXISTS `tempdjual` (
   `Ppn` decimal(5,2) default '0.00',
   `Jumlah` decimal(12,2) default '0.00',
   `MST` char(1) NOT NULL default 'N'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -462,7 +462,7 @@ CREATE TABLE IF NOT EXISTS `tempjam` (
   `JAM` int(2) unsigned default '0',
   `FREKWENSI` decimal(3,0) default '0',
   `SALES` decimal(12,2) default '0.00'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -484,7 +484,7 @@ CREATE TABLE IF NOT EXISTS `tempjual` (
   `BCARDRP` decimal(10,2) default '0.00',
   `GTOTALC` decimal(10,2) default '0.00',
   KEY `nofak` (`tglfak`,`kdkasir`,`nofak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -496,7 +496,7 @@ CREATE TABLE IF NOT EXISTS `tempkasjual` (
   `Masuk` decimal(12,2) default '0.00',
   `Keluar` decimal(12,2) default '0.00',
   `Batal` decimal(10,2) NOT NULL default '0.00'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -510,7 +510,7 @@ CREATE TABLE IF NOT EXISTS `tempkstock` (
   `Ket` varchar(20) default NULL,
   `KDUSER` varchar(5) default NULL,
   KEY `sTgl` (`Tgl`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -522,7 +522,7 @@ CREATE TABLE IF NOT EXISTS `tempopname` (
   `HJUAL` decimal(12,2) default '0.00',
   `HBELI` decimal(12,2) default '0.00',
   `HPOKOK` decimal(12,2) default '0.00'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -536,7 +536,7 @@ CREATE TABLE IF NOT EXISTS `temprekstock` (
   `PHPOKOK` decimal(5,2) default '0.00',
   `THJUAL` decimal(12,2) default '0.00',
   `PHJUAL` decimal(5,2) default '0.00'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -550,7 +550,7 @@ CREATE TABLE IF NOT EXISTS `tempstock` (
   `Kmasuk` decimal(7,3) default '0.000',
   `KKeluar` decimal(7,3) default '0.000',
   `KAkhir` decimal(7,3) default '0.000'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -600,7 +600,7 @@ CREATE TABLE IF NOT EXISTS `usaha` (
   `STOCKSUPP` char(1) NOT NULL default '0',
   `STOCKTEMPAT` char(1) NOT NULL default '0',
   `CENOFAX` char(1) NOT NULL default '0'
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Data exporting was unselected.
 
@@ -615,7 +615,7 @@ CREATE TABLE IF NOT EXISTS `pos_auth` (
   `CanCashier` char(1) NOT NULL default 'N',
   `IsKaryawan` char(1) NOT NULL default 'N',
   PRIMARY KEY (`KdUser`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_sessions
 CREATE TABLE IF NOT EXISTS `pos_sessions` (
@@ -625,7 +625,7 @@ CREATE TABLE IF NOT EXISTS `pos_sessions` (
   PRIMARY KEY (`TokenHash`),
   KEY `KdUser` (`KdUser`),
   KEY `ExpiresAt` (`ExpiresAt`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_rjual
 CREATE TABLE IF NOT EXISTS `pos_rjual` (
@@ -640,7 +640,7 @@ CREATE TABLE IF NOT EXISTS `pos_rjual` (
   `Bayar` decimal(12,2) NOT NULL default '0.00',
   PRIMARY KEY (`NoFak`),
   KEY `SourceInvoice` (`SourceTgl`, `KdKasir`, `SourceNoFak`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_rdjual
 CREATE TABLE IF NOT EXISTS `pos_rdjual` (
@@ -651,7 +651,7 @@ CREATE TABLE IF NOT EXISTS `pos_rdjual` (
   `Jumlah` decimal(12,2) NOT NULL default '0.00',
   KEY `NoFak` (`NoFak`),
   KEY `KdBar` (`KdBar`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_piutang
 CREATE TABLE IF NOT EXISTS `pos_piutang` (
@@ -666,7 +666,7 @@ CREATE TABLE IF NOT EXISTS `pos_piutang` (
   PRIMARY KEY (`NoBukti`),
   KEY `MemberInvoice` (`KdAng`, `NoFak`),
   KEY `Tgl` (`Tgl`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_setoran
 CREATE TABLE IF NOT EXISTS `pos_setoran` (
@@ -679,7 +679,7 @@ CREATE TABLE IF NOT EXISTS `pos_setoran` (
   `DicatatOleh` varchar(5) default NULL,
   `DicatatPada` datetime default NULL,
   PRIMARY KEY (`Tgl`, `KdUser`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_kasawal
 CREATE TABLE IF NOT EXISTS `pos_kasawal` (
@@ -689,7 +689,7 @@ CREATE TABLE IF NOT EXISTS `pos_kasawal` (
   `DicatatOleh` varchar(5) default NULL,
   `DicatatPada` datetime default NULL,
   PRIMARY KEY (`Tgl`, `KdUser`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_jadwal
 CREATE TABLE IF NOT EXISTS `pos_jadwal` (
@@ -701,7 +701,7 @@ CREATE TABLE IF NOT EXISTS `pos_jadwal` (
   `DicatatOleh` varchar(5) default NULL,
   PRIMARY KEY (`KdUser`, `Tgl`),
   KEY `Tgl` (`Tgl`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_absen
 CREATE TABLE IF NOT EXISTS `pos_absen` (
@@ -719,7 +719,7 @@ CREATE TABLE IF NOT EXISTS `pos_absen` (
   PRIMARY KEY (`Id`),
   KEY `UserTgl` (`KdUser`, `Tgl`),
   KEY `JamMasuk` (`JamMasuk`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 -- Dumping structure for table cipta.pos_gaji
 CREATE TABLE IF NOT EXISTS `pos_gaji` (
@@ -733,7 +733,7 @@ CREATE TABLE IF NOT EXISTS `pos_gaji` (
   `DicatatOleh` varchar(5) default NULL,
   `DicatatPada` datetime default NULL,
   PRIMARY KEY (`KdUser`, `Periode`)
-) TYPE=MyISAM;
+) ENGINE=MyISAM;
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;

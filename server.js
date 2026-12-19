@@ -8,6 +8,7 @@ const { decodeScaleBarcode } = require('./scale-barcode');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const DB_TABLE_ENGINE = process.env.DB_DDL_MODE === 'modern' ? 'ENGINE=MyISAM' : 'TYPE=MyISAM';
 
 // Middleware
 app.use(cors());
@@ -15,12 +16,13 @@ app.use(express.json({ limit: '400kb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Konfigurasi Database MySQL Remote (192.168.1.16)
+// Konfigurasi database; default tetap mengarah ke server POS lama.
 const dbConfig = {
-  host: '192.168.1.8',
-  user: 'root',
-  password: '',
-  database: 'cipta',
+  host: process.env.DB_HOST || '192.168.1.8',
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'cipta',
   insecureAuth: true, // Diperlukan untuk versi MySQL kuno (MySQL 4.x)
   waitForConnections: true,
   connectionLimit: 10,
@@ -111,7 +113,7 @@ async function ensureAuthTables() {
     Role varchar(15) NOT NULL default 'kasir',
     IsActive char(1) NOT NULL default 'Y',
     PRIMARY KEY (KdUser)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   await query(`CREATE TABLE IF NOT EXISTS pos_sessions (
     TokenHash char(64) NOT NULL,
     KdUser varchar(5) NOT NULL,
@@ -119,7 +121,7 @@ async function ensureAuthTables() {
     PRIMARY KEY (TokenHash),
     KEY KdUser (KdUser),
     KEY ExpiresAt (ExpiresAt)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   await query(`CREATE TABLE IF NOT EXISTS pos_rjual (
     NoFak varchar(15) NOT NULL,
     SourceNoFak varchar(15) NOT NULL,
@@ -132,7 +134,7 @@ async function ensureAuthTables() {
     Bayar decimal(12,2) NOT NULL default '0.00',
     PRIMARY KEY (NoFak),
     KEY SourceInvoice (SourceTgl, KdKasir, SourceNoFak)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   await query(`CREATE TABLE IF NOT EXISTS pos_rdjual (
     NoFak varchar(15) NOT NULL,
     KdBar varchar(13) NOT NULL,
@@ -141,7 +143,7 @@ async function ensureAuthTables() {
     Jumlah decimal(12,2) NOT NULL default '0.00',
     KEY NoFak (NoFak),
     KEY KdBar (KdBar)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   await query(`CREATE TABLE IF NOT EXISTS pos_piutang (
     NoBukti varchar(40) NOT NULL,
     KdAng char(15) NOT NULL,
@@ -154,7 +156,7 @@ async function ensureAuthTables() {
     PRIMARY KEY (NoBukti),
     KEY MemberInvoice (KdAng, NoFak),
     KEY Tgl (Tgl)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   await query(`CREATE TABLE IF NOT EXISTS pos_setoran (
     Tgl date NOT NULL,
     KdUser varchar(5) NOT NULL,
@@ -165,7 +167,7 @@ async function ensureAuthTables() {
     DicatatOleh varchar(5) default NULL,
     DicatatPada datetime default NULL,
     PRIMARY KEY (Tgl, KdUser)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   await query(`CREATE TABLE IF NOT EXISTS pos_kasawal (
     Tgl date NOT NULL,
     KdUser varchar(5) NOT NULL,
@@ -173,7 +175,7 @@ async function ensureAuthTables() {
     DicatatOleh varchar(5) default NULL,
     DicatatPada datetime default NULL,
     PRIMARY KEY (Tgl, KdUser)
-  ) TYPE=MyISAM`);
+  ) ${DB_TABLE_ENGINE}`);
   const cashierColumn = await query("SHOW COLUMNS FROM pos_auth LIKE 'CanCashier'");
   if (!cashierColumn.length) await query("ALTER TABLE pos_auth ADD COLUMN CanCashier char(1) NOT NULL default 'N'");
   const staffColumn = await query("SHOW COLUMNS FROM pos_auth LIKE 'IsKaryawan'");
@@ -2520,7 +2522,7 @@ async function startServer() {
     await ensureAuthTables();
     await ensurePurchaseReportingColumns();
     await ensureScalePLUColumn();
-    const hr = require('./hr')({ query, hasManagerRole });
+    const hr = require('./hr')({ query, hasManagerRole, tableEngine: DB_TABLE_ENGINE });
     await hr.ensureTables();
     hr.register(app);
     hr.startCleanup();

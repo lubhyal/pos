@@ -30,7 +30,7 @@ Gunakan password yang kuat dan berbeda untuk setiap orang. Sistem mencegah pengh
 ## Persyaratan
 
 1. Windows dengan Node.js dan npm; untuk menjalankan tes gunakan Node.js 18 atau lebih baru.
-2. Server MySQL yang dapat diakses, dengan database dan tabel POS lama yang kompatibel. Aplikasi memakai driver `mysql` dan fitur kompatibilitas autentikasi MySQL lama; uji kompatibilitas sebelum mengganti versi server database.
+2. Server MySQL/MariaDB yang dapat diakses. Untuk instalasi lokal baru, gunakan MariaDB Server; aplikasi memakai tabel MyISAM. Aplikasi tetap menyediakan mode DDL lama untuk server POS lama.
 3. Chrome terbaru, scanner barcode yang bekerja sebagai keyboard dan, bila diperlukan, printer thermal beserta driver Windows. Untuk selfie diperlukan kamera dan izin browser.
 4. Akses internet untuk instalasi npm dan library CDN: Bootstrap, Bootstrap Icons, Chart.js, SheetJS, JsBarcode, jsPDF serta MediaPipe/model deteksi wajah. Aplikasi tidak sepenuhnya offline: tanpa CDN grafik, barcode, ekspor/PDF atau sebagian tampilan dan deteksi wajah dapat gagal.
 
@@ -57,7 +57,7 @@ README.md              Panduan ini
 ### 1. Siapkan dan cadangkan database
 
 - **Pengguna lama:** gunakan database POS yang sudah ada dan buat backup lengkap sebelum menjalankan versi baru. Jangan impor contoh skema ke database produksi tanpa pemeriksaan.
-- **Instalasi baru:** `28.sql` adalah dump **struktur saja**, tanpa data barang, akun, transaksi atau konfigurasi usaha. Dump menargetkan MySQL lama dengan tabel MyISAM dan perintah sintaks lama; belum tentu dapat diimpor pada MySQL modern. Uji impor dan kecocokan aplikasi pada database terpisah terlebih dahulu. Nama database dalam dump adalah `cipta`; sesuaikan secara hati-hati untuk lingkungan Anda.
+- **Instalasi baru:** `28.sql` adalah dump **struktur saja**, tanpa data barang, akun, transaksi atau konfigurasi usaha. Dump menggunakan tabel MyISAM dan sintaks `ENGINE=MyISAM` untuk server MySQL/MariaDB modern. Nama database dalam dump adalah `cipta`.
 - Saat server mulai, aplikasi membuat tabel tambahan autentikasi, sesi, retur, piutang, kas awal, setoran, jadwal, absensi dan gaji. Aplikasi juga menambah kolom pembayaran pada `beli`, penanda konsinyasi pada `dbeli`, serta `stock.ScalePLU` dan indeks unik `pos_scale_plu`. Akun database memerlukan izin membaca, menulis, `CREATE` dan `ALTER`. Pastikan backup berhasil dan proses migrasi sukses sebelum transaksi.
 - Migrasi menganggap nilai `beli.Bayar` pada pembelian lama sebagai tunai jika kedua kolom pembayaran baru masih nol; barang lama tidak otomatis ditandai konsinyasi. Periksa laporan setelah migrasi.
 
@@ -65,7 +65,7 @@ README.md              Panduan ini
 
 Ekstrak `server-deploy.zip` atau salin seluruh isi folder `server-deploy` ke folder aplikasi pada komputer server. Pastikan `server.js`, `hr.js`, `scale-barcode.js`, `package*.json` dan seluruh `public\pages` ikut tersalin.
 
-Edit objek `dbConfig` di **`server.js` pada komputer server**: sesuaikan `host`, `user`, `password` dan `database`. Versi ini **belum** membaca konfigurasi database dari environment variable. Jangan menaruh password produksi dalam Git atau membagikan paket yang sudah berisi kredensial. Simpan konfigurasi server tujuan dengan aman; saat update, jangan menimpa konfigurasi tanpa mengembalikan pengaturan yang benar.
+Pada instalasi lama, default koneksi tetap mengarah ke host database lama. Untuk mengubah tujuan koneksi tanpa mengedit kode, atur environment variable `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` dan `DB_NAME`. Jangan menaruh password produksi dalam Git atau membagikan paket yang sudah berisi kredensial. `DB_DDL_MODE=modern` memilih sintaks DDL MySQL/MariaDB modern; tanpa variabel itu, aplikasi memakai sintaks lama agar kompatibel dengan server POS lama.
 
 Di PowerShell, dari folder aplikasi:
 
@@ -99,11 +99,43 @@ Kamera browser biasanya membutuhkan **HTTPS** atau `localhost`; HTTP melalui ala
 | Variabel | Kegunaan |
 | --- | --- |
 | `PORT` | Port aplikasi, default `3000`. |
+| `DB_HOST` | Host database; default server lama `192.168.1.8`. |
+| `DB_PORT` | Port database; default `3306`. |
+| `DB_USER` | User database; default `root`. |
+| `DB_PASSWORD` | Password database; default kosong. |
+| `DB_NAME` | Nama database; default `cipta`. |
+| `DB_DDL_MODE` | Set `modern` untuk `ENGINE=MyISAM`; default memakai sintaks lama `TYPE=MyISAM`. |
 | `POS_BOOTSTRAP_TOKEN` | Token setup admin pertama; jika tidak diisi, token acak dicetak di konsol saat setup diperlukan. |
 | `COOKIE_SECURE` | Set `true` hanya jika aplikasi diakses melalui HTTPS, agar cookie sesi memakai `Secure`. |
 | `ABSEN_FOTO_HARI` | Retensi foto dalam hari, default `2`, minimum `1`. |
 
 Contoh PowerShell: `$env:ABSEN_FOTO_HARI = "2"` sebelum `npm start`. Environment variable yang diatur di satu jendela PowerShell hanya berlaku untuk proses pada jendela tersebut.
+
+### Menjalankan lokal dengan database kosong
+
+Untuk memakai laptop tanpa jaringan ke server lama:
+
+1. Instal MariaDB Server lokal dan siapkan password administrator database.
+2. Dari **Command Prompt** (`cmd.exe`), impor struktur. Sesuaikan lokasi `mariadb.exe` dengan versi yang terinstal:
+   ```cmd
+   "C:\Program Files\MariaDB 11.4\bin\mariadb.exe" -u root -p < D:\POS\pos\28.sql
+   ```
+   Jika folder instalasi berbeda, cari `mariadb.exe` di folder MariaDB. Dump hanya membuat tabel kosong; data lama tidak ikut.
+3. Dari PowerShell, jalankan aplikasi dengan koneksi lokal:
+   ```powershell
+   cd D:\POS\pos
+   $env:DB_HOST = "127.0.0.1"
+   $env:DB_PORT = "3306"
+   $env:DB_USER = "root"
+   $env:DB_PASSWORD = Read-Host "Password MariaDB"
+   $env:DB_NAME = "cipta"
+   $env:DB_DDL_MODE = "modern"
+   npm install
+   npm start
+   ```
+4. Buka `http://localhost:3000`. Karena tabel autentikasi masih kosong, buat admin pertama menggunakan token yang dicetak di konsol. Isi kelompok, barang, supplier dan pengaturan usaha secara manual.
+
+Variabel di atas hanya berlaku pada jendela PowerShell tersebut. MariaDB harus tetap berjalan saat aplikasi digunakan. Jangan membuka port database ke internet.
 
 ## Panduan kasir
 
